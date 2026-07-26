@@ -1,0 +1,19 @@
+name: PAT probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Who is BOT_PAT
+        env:
+          T: ${{ secrets.BOT_PAT }}
+        run: |
+          echo "token length: ${#T}"
+          echo "prefix: ${T:0:11}"
+          code=$(curl -s -o /tmp/u -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/user)
+          echo "GET /user -> $code"
+          [ "$code" = "200" ] && echo "login: $(grep -o '"login"[^,]*' /tmp/u | head -1)"
+          for r in gongmojun-backend gongmojun-frontend; do
+            c=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/repos/superpangE/$r)
+            echo "repo $r -> $c"
+          done
