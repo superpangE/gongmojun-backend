@@ -16,14 +16,25 @@
 
 두 레포 **모두**에 넣어야 한다.
 
-### 1. ANTHROPIC_API_KEY
+### 1. CLAUDE_CODE_OAUTH_TOKEN — API 키 대신 구독으로
 
-https://console.anthropic.com/settings/keys 에서 발급.
+Claude Pro/Max 구독이 있으면 별도 API 키 없이 구독 quota를 쓴다.
+로컬에서 한 줄이면 발급된다 (유효기간 1년):
 
 ```bash
-gh secret set ANTHROPIC_API_KEY --repo superpangE/gongmojun-backend
-gh secret set ANTHROPIC_API_KEY --repo superpangE/gongmojun-frontend
+claude setup-token
 ```
+
+출력된 토큰을 등록:
+
+```bash
+gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo superpangE/gongmojun-backend
+gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo superpangE/gongmojun-frontend
+```
+
+> 구독이 없다면 대신 API 키를 쓸 수 있다. 그 경우
+> 워크플로우의 `claude_code_oauth_token:` 을 `anthropic_api_key:` 로 바꾸고
+> `ANTHROPIC_API_KEY` 시크릿을 등록하면 된다 (종량제 과금).
 
 ### 2. BOT_PAT — 이게 없으면 리뷰가 안 돈다
 
@@ -68,8 +79,13 @@ gh issue create --repo superpangE/gongmojun-backend \
 ## 비용 감각
 
 PR 하나당 리뷰 job이 2개 돈다 (자기 + 상대 페르소나). 이슈→PR까지 합치면
-작업 하나에 API 호출이 3회. 초반엔 `ai-dev` 라벨을 아껴 쓰다가
-감이 잡히면 늘리는 걸 권한다.
+작업 하나에 호출이 3회.
+
+OAuth 토큰을 쓰면 **추가 요금은 없고 구독 quota를 쓴다.** 대신 quota를
+다 쓰면 로컬에서 Claude Code 쓰는 것도 같이 막히니, 초반엔 `ai-dev`
+라벨을 아껴 쓰다가 감이 잡히면 늘리는 걸 권한다.
+
+레포가 public이라 GitHub Actions 실행 시간은 무료다.
 
 리뷰가 시끄러우면 워크플로우의 prompt에서 "아래만 본다" 목록을 줄여라.
 페르소나가 넓게 볼수록 노이즈가 늘고, 노이즈가 늘면 안 읽게 된다.
