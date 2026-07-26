@@ -1,0 +1,33 @@
+name: 기능 요청
+description: AI가 개발할 작업. 'ai-dev' 라벨을 붙이면 자동으로 시작합니다.
+title: "[feat] "
+labels: ["ai-dev"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 무엇을 만들까요
+      description: 한 문장으로. 여러 기능이면 이슈를 나누세요.
+      placeholder: 미세먼지 측정소 목록을 지역코드로 조회하는 API
+    validations:
+      required: true
+
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 조건
+      description: 이게 되면 끝. 애매하면 AI가 넓게 해석해서 엉뚱한 걸 만듭니다.
+      placeholder: |
+        - GET /stations?region=11 로 서울 측정소 목록이 온다
+        - 지역코드가 없으면 400
+        - 공공 API가 죽어있으면 503과 에러 메시지
+    validations:
+      required: true
+
+  - type: textarea
+    id: data
+    attributes:
+      label: 사용할 공공데이터 (있으면)
+      description: data.go.kr 링크나 API 문서 URL
+    validations:
+      required: false

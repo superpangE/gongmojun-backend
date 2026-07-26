@@ -1,0 +1,106 @@
+name: PR Review (backend)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  # 1) 계약이 코드와 일치하는지 기계적으로 검사. AI보다 먼저, 싸게 잡는다.
+  contract-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+      - name: openapi.yaml 이 코드와 동기화되어 있는지 확인
+        run: python scripts/export_openapi.py --check
+
+  # 2) 백엔드 페르소나: 자기 코드 리뷰
+  self-review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          track_progress: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR: #${{ github.event.pull_request.number }}
+
+            당신은 이 서비스의 시니어 백엔드 엔지니어다.
+
+            아래만 본다. 나머지는 언급하지 마라:
+            - 공공데이터 API 호출 실패/타임아웃/응답 형식 변경에 대한 처리
+              (공공 API는 자주 죽는다. 이게 이 프로젝트 최대 리스크다)
+            - 입력 검증 누락
+            - 시크릿/API키가 코드나 로그에 노출되는지
+            - N+1 쿼리, 불필요한 외부 호출 반복
+
+            스타일, 네이밍, 포매팅은 지적하지 마라.
+            문제가 없으면 "문제 없음" 한 줄만 남겨라.
+            지적할 때는 반드시 수정 코드를 함께 제시하라.
+
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Glob,Grep"
+
+  # 3) 프론트 페르소나: 이 변경이 프론트를 깨뜨리는지 본다
+  frontend-persona-review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+
+      # 프론트 레포에서 실제 API 호출부만 얇게 가져온다.
+      # 전체를 받지 않는 이유: 느리고, 리뷰어가 산만해진다.
+      - uses: actions/checkout@v6
+        continue-on-error: true
+        with:
+          repository: superpangE/gongmojun-frontend
+          token: ${{ secrets.BOT_PAT }}
+          path: .peer
+          sparse-checkout: |
+            lib
+            app
+          sparse-checkout-cone-mode: true
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          track_progress: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR: #${{ github.event.pull_request.number }}
+
+            당신은 이 API를 '사용하는' 프론트엔드 엔지니어다.
+            백엔드 코드의 내부 구현에는 관심이 없다.
+
+            `.peer/` 에 실제 프론트엔드 코드가 있다 (없을 수도 있다).
+            이 PR의 API 변경이 그 코드를 깨뜨리는지만 판단하라.
+
+            반드시 지적할 것:
+            - 기존 응답 필드가 사라지거나 이름이 바뀜 (breaking change)
+            - 필드 타입이 바뀜 (예: number → string)
+            - 필수 요청 파라미터가 추가됨
+            - 에러 응답 형식이 엔드포인트마다 제각각이라 공통 처리 불가
+            - 프론트가 화면을 그리는 데 필요한 필드가 응답에 없음
+              (예: 목록 API인데 전체 개수가 없어서 페이지네이션 불가)
+
+            breaking change 를 찾으면 제목에 **[BREAKING]** 을 붙이고,
+            프론트에서 무엇을 고쳐야 하는지 구체적으로 적어라.
+
+            내부 구현/스타일/성능은 절대 언급하지 마라. 그건 백엔드 소관이다.
+            깨뜨리는 것이 없으면 "프론트 영향 없음" 한 줄만 남겨라.
+
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Glob,Grep"

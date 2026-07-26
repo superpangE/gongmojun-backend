@@ -1,0 +1,61 @@
+name: Issue → PR (backend)
+
+# 이슈에 'ai-dev' 라벨이 붙으면 개발을 시작한다.
+# 라벨을 게이트로 쓰는 이유: 모든 이슈가 코딩 작업은 아니고,
+# 실수로 올린 이슈에 AI가 달려드는 걸 막기 위해서다.
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  develop:
+    if: github.event.label.name == 'ai-dev'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # 기본 GITHUB_TOKEN 으로 PR을 만들면 리뷰 워크플로우가 안 돈다.
+          # (GitHub 정책: GITHUB_TOKEN 이벤트는 새 워크플로우를 트리거하지 않음)
+          # 그래서 여기서부터 PAT 로 체크아웃한다.
+          token: ${{ secrets.BOT_PAT }}
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.BOT_PAT }}
+          track_progress: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            ISSUE: #${{ github.event.issue.number }}
+
+            당신은 이 저장소의 백엔드 엔지니어다. 스택은 FastAPI + Python 3.12.
+
+            이슈 내용을 읽고 구현한 뒤 PR을 올려라.
+
+            반드시 지킬 것:
+            1. `feat/issue-${{ github.event.issue.number }}` 브랜치를 판다.
+            2. 엔드포인트를 추가/변경했다면 `python scripts/export_openapi.py`
+               를 실행해 openapi.yaml 을 갱신하고 함께 커밋한다.
+               이 파일은 프론트와의 계약이므로 누락되면 안 된다.
+            3. `pytest` 가 통과하는 테스트를 함께 작성한다.
+            4. PR 본문에 "Closes #${{ github.event.issue.number }}" 를 넣는다.
+            5. PR 본문에 API 변경사항을 표로 정리한다 (경로/메서드/요청/응답).
+               프론트 담당이 이것만 보고 작업할 수 있어야 한다.
+
+            요구사항이 모호하면 임의로 넓히지 말고, 가장 단순한 해석으로
+            구현한 뒤 PR 본문에 "가정한 것" 섹션으로 남겨라.
+
+          claude_args: |
+            --allowedTools "Bash,Read,Write,Edit,Glob,Grep"
