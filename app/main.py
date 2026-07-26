@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -7,10 +9,10 @@ app = FastAPI(
     description="공공데이터 공모전 백엔드",
 )
 
-# 프론트 로컬 개발용. 배포 시 실제 도메인으로 좁힐 것.
+# 배포 환경에서는 FRONTEND_ORIGIN 으로 실제 도메인을 넣는다.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")],
     allow_methods=["*"],
     allow_headers=["*"],
 )

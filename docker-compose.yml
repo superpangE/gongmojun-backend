@@ -1,0 +1,28 @@
+# NAS 에서 백엔드+프론트를 함께 띄운다.
+# 이 파일은 백엔드 레포에 있지만 두 서비스를 모두 정의한다
+# (compose 파일이 두 군데 흩어지면 포트/네트워크가 어긋나기 쉽다).
+services:
+  backend:
+    image: gongmojun-backend:latest
+    container_name: gongmojun-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      # .env 가 아직 없어도 배포가 죽지 않게 한다.
+      - path: .env
+        required: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    image: gongmojun-frontend:latest
+    container_name: gongmojun-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
