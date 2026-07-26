@@ -1,0 +1,17 @@
+name: PAT probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          T: ${{ secrets.BOT_PAT }}
+        run: |
+          echo "prefix: ${T:0:12}"
+          for r in gongmojun-backend gongmojun-frontend; do
+            echo "--- $r ---"
+            echo "  read repo:    $(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/repos/superpangE/$r)"
+            echo "  read issues:  $(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/repos/superpangE/$r/issues)"
+            echo "  read pulls:   $(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/repos/superpangE/$r/pulls)"
+            echo "  WRITE issue comment: $(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $T" -d '{"body":"permission probe - ignore"}' https://api.github.com/repos/superpangE/$r/issues/1/comments)"
+          done
