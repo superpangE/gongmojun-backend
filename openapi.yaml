@@ -32,3 +32,65 @@ paths:
                   type: string
                 type: object
                 title: Response Now Now Get
+  /me:
+    get:
+      summary: Me
+      operationId: me_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+      security:
+      - HTTPBearer: []
+  /me/status:
+    get:
+      summary: Me Status
+      operationId: me_status_me_status_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeStatusOut'
+      security:
+      - HTTPBearer: []
+components:
+  schemas:
+    MeStatusOut:
+      properties:
+        logged_in:
+          type: boolean
+          title: Logged In
+        user:
+          anyOf:
+          - $ref: '#/components/schemas/UserOut'
+          - type: 'null'
+      type: object
+      required:
+      - logged_in
+      title: MeStatusOut
+    UserOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        provider:
+          type: string
+          title: Provider
+        nickname:
+          type: string
+          title: Nickname
+      type: object
+      required:
+      - id
+      - provider
+      - nickname
+      title: UserOut
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer

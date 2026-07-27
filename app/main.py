@@ -1,10 +1,20 @@
 import os
 from datetime import datetime, timedelta, timezone
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import auth, db
+from app.deps import get_current_user, get_current_user_optional
+from app.schemas import MeStatusOut, UserOut
+
 KST = timezone(timedelta(hours=9), name="KST")
+
+# JWT_SECRET 이 없으면 앱이 시작 시점에 명확한 에러로 죽는다 (조용히 기본값을 쓰지 않는다).
+auth.get_jwt_secret()
+
+# 앱 시작 시 users 테이블이 없으면 생성한다.
+db.init_db()
 
 app = FastAPI(
     title="gongmojun API",
@@ -29,3 +39,15 @@ def health() -> dict[str, str]:
 @app.get("/now")
 def now() -> dict[str, str]:
     return {"now": datetime.now(KST).replace(microsecond=0).isoformat()}
+
+
+@app.get("/me", response_model=UserOut)
+def me(user: dict = Depends(get_current_user)) -> dict:
+    return user
+
+
+@app.get("/me/status", response_model=MeStatusOut, response_model_exclude_none=True)
+def me_status(user: dict | None = Depends(get_current_user_optional)) -> dict:
+    if user is None:
+        return {"logged_in": False}
+    return {"logged_in": True, "user": user}
