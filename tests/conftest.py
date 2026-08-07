@@ -15,3 +15,8 @@ os.environ["JWT_SECRET"] = "test-only-secret-do-not-use-in-production"
 _tmp_db_fd, _tmp_db_path = tempfile.mkstemp(prefix="gongmojun-test-", suffix=".db")
 os.close(_tmp_db_fd)
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp_db_path}"
+
+os.environ["KAKAO_CLIENT_ID"] = "test-kakao-client-id"
+os.environ["KAKAO_REDIRECT_URI"] = "http://localhost:3000/auth/kakao"
+# KAKAO_CLIENT_SECRET 은 일부러 세팅하지 않는다: 비어 있을 때
+# client_secret 파라미터를 아예 안 보내는 경로도 기본 실행으로 커버하기 위함.

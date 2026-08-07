@@ -1,12 +1,12 @@
 import os
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import auth, db
+from app import auth, db, kakao
 from app.deps import get_current_user, get_current_user_optional
-from app.schemas import MeStatusOut, UserOut
+from app.schemas import KakaoLoginIn, MeStatusOut, TokenOut, UserOut
 
 KST = timezone(timedelta(hours=9), name="KST")
 
@@ -39,6 +39,24 @@ def health() -> dict[str, str]:
 @app.get("/now")
 def now() -> dict[str, str]:
     return {"now": datetime.now(KST).replace(microsecond=0).isoformat()}
+
+
+@app.post("/auth/kakao", response_model=TokenOut)
+async def login_kakao(payload: KakaoLoginIn) -> dict:
+    try:
+        kakao_access_token = await kakao.exchange_code_for_token(payload.code)
+        profile = await kakao.fetch_profile(kakao_access_token)
+    except kakao.KakaoAuthRejected as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
+    except kakao.KakaoUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+    user = db.get_user_by_provider("kakao", profile["id"])
+    if user is None:
+        user = db.create_user(provider="kakao", provider_id=profile["id"], nickname=profile["nickname"])
+
+    token = auth.create_access_token(user["id"])
+    return {"access_token": token, "token_type": "bearer"}
 
 
 @app.get("/me", response_model=UserOut)

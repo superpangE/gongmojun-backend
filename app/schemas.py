@@ -10,3 +10,12 @@ class UserOut(BaseModel):
 class MeStatusOut(BaseModel):
     logged_in: bool
     user: UserOut | None = None
+
+
+class KakaoLoginIn(BaseModel):
+    code: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
